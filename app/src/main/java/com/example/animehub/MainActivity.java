@@ -67,6 +67,28 @@ public class MainActivity extends AppCompatActivity {
         webView.evaluateJavascript(js, null);
     }
 
+    private void enterVideoPipIfPlaying() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || webView == null || isInPictureInPictureMode()) {
+            return;
+        }
+
+        String checkVideoPlayingJs = "(function() {" +
+                "  var videos = Array.from(document.querySelectorAll('video'));" +
+                "  return videos.some(function(v) {" +
+                "    return !v.paused && !v.ended && v.readyState > 2;" +
+                "  });" +
+                "})();";
+
+        webView.evaluateJavascript(checkVideoPlayingJs, value -> {
+            if ("true".equals(value)) {
+                PictureInPictureParams params = new PictureInPictureParams.Builder()
+                        .setAspectRatio(new Rational(16, 9))
+                        .build();
+                enterPictureInPictureMode(params);
+            }
+        });
+    }
+
     @Override
     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
@@ -85,11 +107,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !isInPictureInPictureMode()) {
-            PictureInPictureParams params = new PictureInPictureParams.Builder()
-                    .setAspectRatio(new Rational(16, 9))
-                    .build();
-            enterPictureInPictureMode(params);
-        }
+        enterVideoPipIfPlaying();
     }
 }
